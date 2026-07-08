@@ -1,3 +1,4 @@
+# Git repo: https://github.com/AyalaKari135/kung-fu-chess.git
 import sys
 from board import Board
 from game_manager import GameManager
