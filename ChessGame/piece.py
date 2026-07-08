@@ -18,9 +18,9 @@ class StraightMovingStrategy(PieceStrategy):
         self.directions = directions
 
     def is_legal(self, start_row, start_col, end_row, end_col, board, moved_pieces, piece_start_row, attacker_color):
-        dr, dc = end_row - start_row, end_col - start_col
-        step_row = 0 if dr == 0 else (dr // abs(dr))
-        step_col = 0 if dc == 0 else (dc // abs(dc))
+        delta_row, delta_col = end_row - start_row, end_col - start_col
+        step_row = 0 if delta_row == 0 else (delta_row // abs(delta_row))
+        step_col = 0 if delta_col == 0 else (delta_col // abs(delta_col))
         if (step_row, step_col) not in self.directions:
             return False
         curr_row, curr_col = start_row + step_row, start_col + step_col
@@ -42,8 +42,8 @@ class QueenStrategy(StraightMovingStrategy):
 
 class KnightStrategy(PieceStrategy):
     def is_legal(self, start_row, start_col, end_row, end_col, board, moved_pieces, piece_start_row, attacker_color):
-        dr, dc = abs(end_row - start_row), abs(end_col - start_col)
-        return ((dr == 2 and dc == 1) or (dr == 1 and dc == 2)) and \
+        delta_row, delta_col = abs(end_row - start_row), abs(end_col - start_col)
+        return ((delta_row == 2 and delta_col == 1) or (delta_row == 1 and delta_col == 2)) and \
                (board.is_empty(end_row, end_col) or board.get_piece(end_row, end_col)[0] != attacker_color)
 
 class KingStrategy(PieceStrategy):
