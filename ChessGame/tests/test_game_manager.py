@@ -96,10 +96,11 @@ class TestGameManagerJump(unittest.TestCase):
         self.assertFalse(g.airborne.is_airborne(0, 0))
 
     def test_jump_already_airborne_ignored(self):
+        from game_manager import Landing
         g = make_game([['wK', '.']])
         g.jump(50, 50)
         g.jump(50, 50)
-        self.assertEqual(len([e for e in g.active_moves if e[2].get('type') == 'land']), 1)
+        self.assertEqual(len([e for e in g.active_moves if isinstance(e[2], Landing)]), 1)
 
     def test_airborne_piece_lands_after_1000ms(self):
         g = make_game([['wK']])
