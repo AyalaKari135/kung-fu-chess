@@ -1,0 +1,7 @@
+htmlcov/
+.coverage
+__pycache__/
+*.pyc
+*.pyo
+out.txt
+tests/test_input.txt
