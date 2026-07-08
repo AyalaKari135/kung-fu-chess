@@ -1,6 +1,12 @@
 import sys
 from board import Board
 from game_manager import GameManager
+from piece import PawnStrategy, KnightStrategy, KingStrategy, RookStrategy, BishopStrategy, QueenStrategy
+
+DEFAULT_STRATEGIES = {
+    'P': PawnStrategy(), 'N': KnightStrategy(), 'K': KingStrategy(),
+    'R': RookStrategy(), 'B': BishopStrategy(), 'Q': QueenStrategy()
+}
 
 def main():
     input_data = sys.stdin.read()
@@ -11,7 +17,7 @@ def main():
     if error:
         print(error)
         return
-    game = GameManager(matrix)
+    game = GameManager(Board(matrix), DEFAULT_STRATEGIES)
     if len(parts) > 1:
         for line in parts[1].strip().split('\n'):
             if "jump" in line:
@@ -23,7 +29,7 @@ def main():
             elif "wait" in line:
                 game.advance_time(int(line.split()[1]))
             elif "print board" in line:
-                for r in game.board.matrix: print(" ".join(r))
+                for r in game.board.get_rows(): print(" ".join(r))
 
 if __name__ == "__main__":
     main()
