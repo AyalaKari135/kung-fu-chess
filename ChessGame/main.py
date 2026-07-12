@@ -1,36 +1,66 @@
-# Git repo: https://github.com/AyalaKari135/kung-fu-chess.git
 import sys
-from board import Board
-from game_manager import GameManager
-from piece import PawnStrategy, KnightStrategy, KingStrategy, RookStrategy, BishopStrategy, QueenStrategy
+from kungfu_chess.io.board_io import BoardParser, BoardPrinter
+from kungfu_chess.rules.rule_engine import RuleEngine
+from kungfu_chess.realtime.real_time_arbiter import RealTimeArbiter
+from kungfu_chess.engine.game_engine import GameEngine
+from kungfu_chess.input.board_mapper import BoardMapper
+from kungfu_chess.input.controller import Controller
 
-DEFAULT_STRATEGIES = {
-    'P': PawnStrategy(), 'N': KnightStrategy(), 'K': KingStrategy(),
-    'R': RookStrategy(), 'B': BishopStrategy(), 'Q': QueenStrategy()
-}
+def run(script: str) -> None:
+    lines = [line.rstrip() for line in script.split('\n')]
 
-def main():
-    input_data = sys.stdin.read()
-    if not input_data.strip(): return
-    parts = input_data.split("Commands:")
-    board_part = parts[0].replace("Board:", "").strip()
-    matrix, error = Board.validate(board_part)
-    if error:
-        print(error)
+    # find "Board:" line
+    board_start = None
+    for i, line in enumerate(lines):
+        if line.strip() == 'Board:':
+            board_start = i + 1
+            break
+
+    if board_start is None:
         return
-    game = GameManager(Board(matrix), DEFAULT_STRATEGIES)
-    if len(parts) > 1:
-        for line in parts[1].strip().split('\n'):
-            if "jump" in line:
-                _, x, y = line.split()
-                game.jump(int(x), int(y))
-            elif "click" in line:
-                _, x, y = line.split()
-                game.click(int(x), int(y))
-            elif "wait" in line:
-                game.advance_time(int(line.split()[1]))
-            elif "print board" in line:
-                for r in game.board.get_rows(): print(" ".join(r))
 
-if __name__ == "__main__":
-    main()
+    # collect board rows until "Commands:" or blank
+    board_lines = []
+    commands_start = None
+    for i in range(board_start, len(lines)):
+        if lines[i].strip() == 'Commands:':
+            commands_start = i + 1
+            break
+        board_lines.append(lines[i])
+
+    board_text = '\n'.join(board_lines).strip()
+
+    try:
+        board = BoardParser().parse(board_text)
+    except ValueError as e:
+        print(str(e))
+        return
+
+    engine = GameEngine(board, RuleEngine(), RealTimeArbiter())
+    controller = Controller(BoardMapper(), engine)
+    printer = BoardPrinter()
+
+    if commands_start is None:
+        return
+
+    for line in lines[commands_start:]:
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith('click'):
+            parts = line.split()
+            controller.click(int(parts[1]), int(parts[2]))
+        elif line.startswith('jump'):
+            parts = line.split()
+            pos = BoardMapper().pixel_to_cell(int(parts[1]), int(parts[2]), board)
+            if pos is not None:
+                engine.request_jump(pos)
+        elif line.startswith('wait'):
+            engine.wait(int(line.split()[1]))
+        elif line == 'print board':
+            print(printer.print(board))
+
+
+if __name__ == '__main__':
+    script = sys.stdin.read()
+    run(script)
