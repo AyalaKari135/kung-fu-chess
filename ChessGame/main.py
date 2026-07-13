@@ -6,20 +6,29 @@ from kungfu_chess.engine.game_engine import GameEngine
 from kungfu_chess.input.board_mapper import BoardMapper
 from kungfu_chess.input.controller import Controller
 
+
+# Reads a script from stdin and prints the output of each "print board" command.
+# Input format:
+#   Board:        — starts the board definition
+#   <board rows>  — piece tokens separated by spaces
+#   Commands:     — starts the command section
+#   click <x> <y> — simulates a user click
+#   jump <x> <y>  — makes a piece airborne
+#   wait <ms>     — advances simulated time
+#   print board   — prints the current logical board state
 def run(script: str) -> None:
     lines = [line.rstrip() for line in script.split('\n')]
 
-    # find "Board:" line
+    # Find "Board:" header.
     board_start = None
     for i, line in enumerate(lines):
         if line.strip() == 'Board:':
             board_start = i + 1
             break
-
     if board_start is None:
         return
 
-    # collect board rows until "Commands:" or blank
+    # Collect board rows until "Commands:".
     board_lines = []
     commands_start = None
     for i in range(board_start, len(lines)):
@@ -28,10 +37,8 @@ def run(script: str) -> None:
             break
         board_lines.append(lines[i])
 
-    board_text = '\n'.join(board_lines).strip()
-
     try:
-        board = BoardParser().parse(board_text)
+        board = BoardParser().parse('\n'.join(board_lines).strip())
     except ValueError as e:
         print(str(e))
         return

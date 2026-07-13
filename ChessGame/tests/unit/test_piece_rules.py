@@ -198,11 +198,12 @@ class TestPawnRule(unittest.TestCase):
         self.assertNotIn(Position(2, 1), dests)
         self.assertNotIn(Position(2, 3), dests)
 
-    def test_no_two_step_move(self):
-        pawn = make_piece(PieceColor.WHITE, PieceKind.PAWN, 3, 2)
+    def test_no_two_step_move_from_non_start_row(self):
+        # Pawn not on its starting row cannot move two steps.
+        pawn = make_piece(PieceColor.WHITE, PieceKind.PAWN, 2, 2)
         board = make_board(pawn)
         dests = PawnRule().legal_destinations(board, pawn)
-        self.assertNotIn(Position(1, 2), dests)
+        self.assertNotIn(Position(0, 2), dests)
 
 
 if __name__ == '__main__':

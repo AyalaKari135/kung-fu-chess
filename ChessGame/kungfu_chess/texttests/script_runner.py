@@ -6,19 +6,21 @@ from kungfu_chess.input.board_mapper import BoardMapper
 from kungfu_chess.input.controller import Controller
 
 
+# Executes a text-based integration test script through the real command path.
 class ScriptRunner:
-    def run(self, script: str) -> list[str]:
+
+    # Runs the script and returns one string per "print board" command.
+    def run(self, script: str) -> list:
         lines = [line.rstrip() for line in script.strip().split('\n')]
         board_lines = []
-        command_lines = []
         i = 0
 
-        # find "Board" keyword
+        # Find the "Board" keyword.
         while i < len(lines) and lines[i].strip() != 'Board':
             i += 1
-        i += 1  # skip "Board" line
+        i += 1
 
-        # collect board rows until blank line or known command
+        # Collect board rows until a blank line or the first command.
         while i < len(lines):
             line = lines[i]
             if line == '' or line.startswith('click') or line.startswith('wait') or line == 'print board':
@@ -26,9 +28,7 @@ class ScriptRunner:
             board_lines.append(line)
             i += 1
 
-        # remaining lines are commands
         command_lines = lines[i:]
-
         board = BoardParser().parse('\n'.join(board_lines))
         engine = GameEngine(board, RuleEngine(), RealTimeArbiter())
         controller = Controller(BoardMapper(), engine)

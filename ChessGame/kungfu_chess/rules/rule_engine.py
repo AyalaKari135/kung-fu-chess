@@ -2,12 +2,18 @@ from dataclasses import dataclass
 from kungfu_chess.model.position import Position
 from kungfu_chess.rules.piece_rules import PIECE_RULES
 
+
+# Result of a legality check. reason is "ok" or a stable rejection string.
 @dataclass(frozen=True)
 class MoveValidation:
     is_valid: bool
     reason: str
 
+
+# Validates move legality against chess rules. Read-only — never mutates the board.
 class RuleEngine:
+
+    # Returns MoveValidation for moving from source to destination.
     def validate_move(self, board, source: Position, destination: Position) -> MoveValidation:
         if not board.is_within_bounds(source) or not board.is_within_bounds(destination):
             return MoveValidation(False, "outside_board")

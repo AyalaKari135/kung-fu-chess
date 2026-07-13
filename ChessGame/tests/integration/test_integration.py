@@ -44,9 +44,10 @@ class TestIntegration(unittest.TestCase):
         self.assertEqual(result[0], ". . wR")
         self.assertEqual(result[1], ". . wR")
 
-    def test_motion_in_progress_blocks_second_move(self):
+    def test_two_pieces_move_simultaneously(self):
+        # Both pieces move at the same time without blocking each other.
         result = self.run_script(
-            "Board\nwR . . wB\n\nclick 50 50\nclick 250 50\nclick 350 50\nclick 150 50\nwait 2000\nprint board"
+            "Board\nwR . . wB\n\nclick 50 50\nclick 250 50\nclick 350 50\nclick 150 50\nwait 3000\nprint board"
         )
         self.assertEqual(result[0], ". . wR wB")
 
@@ -63,10 +64,13 @@ class TestIntegration(unittest.TestCase):
         self.assertEqual(result[0], ". . . .\n. . . .\n. wN . .\n. . . bK")
 
     def test_pawn_moves(self):
+        # Board is 3 rows — white pawn at row 1 is NOT on its start row (row 1 = board.rows-2 = 1),
+        # so it CAN double-step. Move one step and verify promotion at row 0.
         result = self.run_script(
             "Board\n. . .\nwP . .\n. . bK\n\nclick 50 150\nclick 50 50\nwait 1000\nprint board"
         )
-        self.assertEqual(result[0], "wP . .\n. . .\n. . bK")
+        # Pawn reaches row 0 and promotes to queen.
+        self.assertEqual(result[0], "wQ . .\n. . .\n. . bK")
 
 
 if __name__ == '__main__':

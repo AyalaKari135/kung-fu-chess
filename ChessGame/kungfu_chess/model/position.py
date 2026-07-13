@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+
+# A board cell identified by row and column. Pure value object — no pixels or rules.
 @dataclass(frozen=True)
 class Position:
     row: int

@@ -6,7 +6,12 @@ EMPTY_CELL = '.'
 VALID_COLORS = {c.value: c for c in PieceColor}
 VALID_KINDS = {k.value: k for k in PieceKind}
 
+
+# Parses a textual board description into a Board object.
 class BoardParser:
+
+    # Converts multi-line board text into a populated Board.
+    # Raises ValueError with "ERROR ROW_WIDTH_MISMATCH" or "ERROR UNKNOWN_TOKEN" on bad input.
     def parse(self, text: str) -> Board:
         rows = [row.split() for row in text.strip().split('\n') if row.strip()]
         if not rows:
@@ -31,7 +36,11 @@ class BoardParser:
                 board.add_piece(piece)
         return board
 
+
+# Converts a Board's logical occupancy to a human-readable string.
 class BoardPrinter:
+
+    # Returns space-separated rows matching the BoardParser input format.
     def print(self, board: Board) -> str:
         rows = []
         for row in range(board.rows):
