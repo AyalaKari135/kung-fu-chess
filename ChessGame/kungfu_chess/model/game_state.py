@@ -13,6 +13,9 @@ class PieceSnapshot:
     row: int
     col: int
     state: PieceState
+    visual_row: float = -1.0
+    visual_col: float = -1.0
+    rest_fraction: float = 0.0  # 1.0=just started rest, 0.0=rest over
 
 
 # Read-only snapshot of the full game state passed to the renderer.

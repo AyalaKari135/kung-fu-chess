@@ -1,14 +1,13 @@
 from dataclasses import dataclass
 from kungfu_chess.model.position import Position
+from kungfu_chess.model.piece import PieceState
 from kungfu_chess.rules.piece_rules import PIECE_RULES
-
 
 # Result of a legality check. reason is "ok" or a stable rejection string.
 @dataclass(frozen=True)
 class MoveValidation:
     is_valid: bool
     reason: str
-
 
 # Validates move legality against chess rules. Read-only — never mutates the board.
 class RuleEngine:
@@ -20,6 +19,8 @@ class RuleEngine:
         piece = board.get_piece(source)
         if piece is None:
             return MoveValidation(False, "empty_source")
+        if piece.state != PieceState.IDLE:
+            return MoveValidation(False, "piece_not_idle")
         occupant = board.get_piece(destination)
         if occupant is not None and occupant.color == piece.color:
             return MoveValidation(False, "friendly_destination")
@@ -27,3 +28,8 @@ class RuleEngine:
         if destination not in rule.legal_destinations(board, piece):
             return MoveValidation(False, "illegal_piece_move")
         return MoveValidation(True, "ok")
+    
+    
+    
+    
+

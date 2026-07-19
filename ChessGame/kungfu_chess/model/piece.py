@@ -22,6 +22,8 @@ class PieceState(Enum):
     MOVING = 'moving'
     AIRBORNE = 'airborne'
     CAPTURED = 'captured'
+    LONG_REST = 'long_rest'
+    SHORT_REST = 'short_rest'
 
 
 # A chess piece with stable identity, color, kind, position, and lifecycle state.
@@ -32,6 +34,7 @@ class Piece:
         self.kind = kind
         self.position = position
         self.state = PieceState.IDLE
+        self.just_landed: bool = False  # True during SHORT_REST after a jump — untouchable
 
     # Returns the two-character board token, e.g. "wR" or "bK".
     def __repr__(self):
