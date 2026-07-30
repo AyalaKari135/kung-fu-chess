@@ -1,0 +1,11 @@
+.git
+tests/
+docs/
+htmlcov/
+pieces_mine/
+graphics/
+UI+SERVER/
+*.log
+*.pyc
+__pycache__
+.pytest_cache

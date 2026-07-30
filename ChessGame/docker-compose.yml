@@ -1,0 +1,92 @@
+services:
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kungfu
+      POSTGRES_PASSWORD: kungfu
+      POSTGRES_DB: kungfu
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kungfu"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  orchestrator:
+    build: .
+    command: python -m kungfu_chess.server.orchestrator_main
+    environment:
+      REDIS_URL: redis://redis:6379
+      SHARD_COUNT: "2"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  shard-a:
+    build: .
+    command: python -m kungfu_chess.server.shard_main
+    environment:
+      REDIS_URL: redis://redis:6379
+      POSTGRES_DSN: postgresql://kungfu:kungfu@postgres:5432/kungfu
+      SHARD_ID: "0"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  shard-b:
+    build: .
+    command: python -m kungfu_chess.server.shard_main
+    environment:
+      REDIS_URL: redis://redis:6379
+      POSTGRES_DSN: postgresql://kungfu:kungfu@postgres:5432/kungfu
+      SHARD_ID: "1"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  gateway:
+    build: .
+    command: python -m kungfu_chess.server.gateway_main
+    environment:
+      REDIS_URL: redis://redis:6379
+      SHARD_COUNT: "2"
+      GATEWAY_WS_PORT: "8765"
+    ports:
+      - "8765:8765"
+    depends_on:
+      redis:
+        condition: service_healthy
+      orchestrator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8765/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3

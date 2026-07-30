@@ -4,7 +4,6 @@ from typing import Optional, Tuple
 from kungfu_chess.model.piece import PieceColor, PieceKind, PieceState
 
 
-# Read-only snapshot of a single piece for the renderer.
 @dataclass(frozen=True)
 class PieceSnapshot:
     piece_id: str
@@ -13,9 +12,11 @@ class PieceSnapshot:
     row: int
     col: int
     state: PieceState
+    visual_row: float = -1.0
+    visual_col: float = -1.0
+    rest_fraction: float = 0.0
 
 
-# Read-only snapshot of the full game state passed to the renderer.
 @dataclass(frozen=True)
 class GameSnapshot:
     board_rows: int
@@ -23,3 +24,5 @@ class GameSnapshot:
     pieces: tuple
     selected_cell: Optional[Tuple[int, int]]
     game_over: bool
+    countdown: Optional[int] = None
+    game_start_at: Optional[float] = None

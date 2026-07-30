@@ -1,44 +1,69 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from typing import List
 from kungfu_chess.model.position import Position
-from kungfu_chess.model.piece import Piece
+from kungfu_chess.model.piece import Piece, PieceKind
 
-# One cell of movement takes 1000 ms. N cells take N * 1000 ms.
-MS_PER_CELL = 1000
+MS_PER_CELL = 400
 
 
-# Tracks a single active movement from source to destination over simulated time.
+def build_path(source: Position, destination: Position, kind: PieceKind) -> List[Position]:
+    if kind == PieceKind.KNIGHT:
+        return [destination]
+    cells = []
+    row, col = source.row, source.col
+    dr = 0 if destination.row == row else (1 if destination.row > row else -1)
+    dc = 0 if destination.col == col else (1 if destination.col > col else -1)
+    row += dr
+    col += dc
+    while True:
+        cells.append(Position(row, col))
+        if row == destination.row and col == destination.col:
+            break
+        row += dr
+        col += dc
+    return cells
+
+
 @dataclass
 class Motion:
     piece: Piece
     source: Position
     destination: Position
-    duration_ms: int
+    remaining_path: List[Position]
     elapsed_ms: int = 0
     start_time_ms: int = 0
 
-    # Creates a Motion with duration based on Chebyshev cell distance.
-    @staticmethod
-    def create(piece: Piece, source: Position, destination: Position, start_time_ms: int = 0) -> 'Motion':
-        steps = max(abs(destination.row - source.row), abs(destination.col - source.col))
-        return Motion(piece, source, destination, steps * MS_PER_CELL, 0, start_time_ms)
+    @property
+    def duration_ms(self) -> int:
+        """Total duration for the entire remaining path from current source."""
+        total_cells = 1 + len(self.remaining_path)  # destination + remaining
+        return MS_PER_CELL * total_cells
 
-    # Returns True when the piece has travelled long enough to arrive.
     def is_complete(self) -> bool:
-        return self.elapsed_ms >= self.duration_ms
+        return self.elapsed_ms >= MS_PER_CELL
 
-    # Returns the absolute game-time at which this piece arrives at a given position on its path.
     def arrival_time_at(self, pos: Position) -> int:
-        steps = max(abs(pos.row - self.source.row), abs(pos.col - self.source.col))
-        return self.start_time_ms + steps * MS_PER_CELL
+        """Returns the absolute time (ms) when this motion passes through pos."""
+        all_cells = [self.destination] + list(reversed(self.remaining_path))
+        # rebuild full path from source: source → destination → remaining
+        # remaining_path holds cells AFTER current destination
+        # full sequence from source: destination is step 1, remaining_path are steps 2+
+        full_path = [self.destination] + list(self.remaining_path)
+        for i, cell in enumerate(full_path):
+            if cell == pos:
+                return self.start_time_ms + (i + 1) * MS_PER_CELL
+        return self.start_time_ms
 
-    # Returns the interpolated position of the piece at a given absolute game time.
-    def current_cell(self, current_time_ms: int) -> Position:
+    def current_cell(self, current_time_ms: int):
         elapsed = current_time_ms - self.start_time_ms
-        steps = max(abs(self.destination.row - self.source.row),
-                    abs(self.destination.col - self.source.col))
-        if steps == 0:
-            return self.destination
-        fraction = min(elapsed / (steps * MS_PER_CELL), 1.0)
-        row = round(self.source.row + (self.destination.row - self.source.row) * fraction)
-        col = round(self.source.col + (self.destination.col - self.source.col) * fraction)
-        return Position(row, col)
+        fraction = min(elapsed / MS_PER_CELL, 1.0)
+        row = self.source.row + (self.destination.row - self.source.row) * fraction
+        col = self.source.col + (self.destination.col - self.source.col) * fraction
+        return type('Pos', (), {'row': row, 'col': col})()
+
+    @staticmethod
+    def create(piece: Piece, source: Position, destination: Position,
+               start_time_ms: int = 0) -> 'Motion':
+        path = build_path(source, destination, piece.kind)
+        first_step = path[0]
+        return Motion(piece, source, first_step, path[1:], 0, start_time_ms)

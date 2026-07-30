@@ -4,16 +4,16 @@ from kungfu_chess.input.board_mapper import BoardMapper
 from kungfu_chess.model.position import Position
 
 
-# Translates user clicks into move commands. Manages selection state.
 class Controller:
     def __init__(self, board_mapper: BoardMapper, game_engine):
         self._board_mapper = board_mapper
         self._game_engine = game_engine
         self._selected: Optional[Position] = None
 
-    # Handles a pixel click: selects a piece on first click, sends a move on second click.
-    # Clicking a friendly piece while one is selected replaces the selection.
-    # Clicking outside the board cancels the selection.
+    @property
+    def selected_cell(self):
+        return (self._selected.row, self._selected.col) if self._selected else None
+
     def click(self, x: int, y: int) -> None:
         position = self._board_mapper.pixel_to_cell(x, y, self._game_engine.board)
         if position is None:
@@ -25,7 +25,10 @@ class Controller:
         else:
             piece_at_dest = self._game_engine.board.get_piece(position)
             selected_piece = self._game_engine.board.get_piece(self._selected)
-            if (piece_at_dest is not None and selected_piece is not None
+            if position == self._selected:
+                self._game_engine.request_jump(position)
+                self._selected = None
+            elif (piece_at_dest is not None and selected_piece is not None
                     and piece_at_dest.color == selected_piece.color):
                 self._selected = position
             else:

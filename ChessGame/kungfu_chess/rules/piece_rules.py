@@ -4,19 +4,17 @@ from kungfu_chess.model.position import Position
 from kungfu_chess.model.piece import Piece, PieceColor, PieceKind
 
 
-# Base class for all piece movement rules. Stateless — only reads board and returns destinations.
 class PieceRule:
     def legal_destinations(self, board, piece: Piece) -> Set[Position]:
         raise NotImplementedError
 
 
-# Shared sliding logic for rook, bishop, and queen.
-# Slides in each direction until blocked; includes enemy square, excludes friendly square.
 class SlidingRule(PieceRule):
     def __init__(self, directions: List[Tuple[int, int]]):
         self.directions = directions
 
     def legal_destinations(self, board, piece: Piece) -> Set[Position]:
+        from kungfu_chess.model.piece import PieceState
         destinations = set()
         for step_row, step_col in self.directions:
             curr = Position(piece.position.row + step_row, piece.position.col + step_col)
@@ -27,32 +25,31 @@ class SlidingRule(PieceRule):
                 elif occupant.color != piece.color:
                     destinations.add(curr)
                     break
+                elif occupant.state == PieceState.MOVING:
+                    # moving friendly — treat as transparent (will leave before we arrive)
+                    destinations.add(curr)
                 else:
                     break
                 curr = Position(curr.row + step_row, curr.col + step_col)
         return destinations
 
 
-# Slides horizontally and vertically.
 class RookRule(SlidingRule):
     def __init__(self):
         super().__init__([(1, 0), (-1, 0), (0, 1), (0, -1)])
 
 
-# Slides diagonally.
 class BishopRule(SlidingRule):
     def __init__(self):
         super().__init__([(1, 1), (1, -1), (-1, 1), (-1, -1)])
 
 
-# Combines rook and bishop movement.
 class QueenRule(SlidingRule):
     def __init__(self):
         super().__init__([(1, 0), (-1, 0), (0, 1), (0, -1),
                           (1, 1), (1, -1), (-1, 1), (-1, -1)])
 
 
-# Jumps in an L-shape, ignoring all pieces in between.
 class KnightRule(PieceRule):
     def legal_destinations(self, board, piece: Piece) -> Set[Position]:
         destinations = set()
@@ -67,7 +64,6 @@ class KnightRule(PieceRule):
         return destinations
 
 
-# Moves one square in any direction.
 class KingRule(PieceRule):
     def legal_destinations(self, board, piece: Piece) -> Set[Position]:
         destinations = set()
@@ -83,9 +79,6 @@ class KingRule(PieceRule):
                         destinations.add(candidate)
         return destinations
 
-
-# Moves forward one square; two squares from starting row; captures diagonally.
-# No en passant, no promotion logic here (promotion handled on arrival).
 class PawnRule(PieceRule):
     def legal_destinations(self, board, piece: Piece) -> Set[Position]:
         destinations = set()
@@ -110,8 +103,6 @@ class PawnRule(PieceRule):
 
         return destinations
 
-
-# Maps each piece kind to its rule instance.
 PIECE_RULES: Dict[PieceKind, PieceRule] = {
     PieceKind.ROOK: RookRule(),
     PieceKind.BISHOP: BishopRule(),
